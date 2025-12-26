@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dijital Sanat Arşivi Platformu</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #6b1f2b; /* bordo */
+      color: #fff;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #000;
+      padding: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 10px 0;
+      font-size: 32px;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+
+    .search-box {
+      width: 60%;
+      max-width: 400px;
+      padding: 10px;
+      border-radius: 20px;
+      border: none;
+      outline: none;
+    }
+
+    /* SIDEBAR */
+    .menu-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 5px;
+      z-index: 20;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -300px;
+      width: 300px;
+      height: 100%;
+      background: #111;
+      padding: 20px;
+      transition: right 0.3s ease;
+      z-index: 15;
+    }
+
+    .sidebar.active {
+      right: 0;
+    }
+
+    .sidebar h2 {
+      border-bottom: 1px solid #444;
+      padding-bottom: 10px;
+    }
+
+    .sidebar a {
+      display: block;
+      color: #fff;
+      text-decoration: none;
+      margin: 15px 0;
+    }
+
+    /* GALLERY */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 30px;
+      padding: 40px;
+    }
+
+    .card {
+      perspective: 1000px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 350px;
+      transform-style: preserve-3d;
+      transition: transform 0.8s;
+      cursor: pointer;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      background: #222;
+      overflow: hidden;
+    }
+
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      padding: 15px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .details-btn {
+      margin-top: 10px;
+      background: #6b1f2b;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    .details{display:none}
+
+    .comments {
+      margin-top: 15px;
+    }
+
+    .comments textarea {
+      width: 100%;
+      height: 60px;
+      border-radius: 5px;
+      border: none;
+      padding: 8px;
+    }
+
+    .comments button {
+      margin-top: 5px;
+      padding: 6px 10px;
+      border: none;
+      background: #fff;
+      color: #000;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+  <div class="sidebar" id="sidebar">
+    <h2>Menü</h2>
+    <a href="#">Hakkımızda</a>
+    <a href="#">Biz Kimiz</a>
+    <a href="#">Sanat ve Sanatçı</a>
+    <a href="#">Veriler</a>
+    <a href="#">Sosyal Medya</a>
+    <a href="#">İletişim</a>
+  </div>
+
+  <header>
+    <h1>DİJİTAL SANAT ARŞİVİ PLATFORMU</h1>
+    <input type="text" class="search-box" placeholder="Eser, sanatçı veya teknik ara..." />
+  </header>
+
+<!-- ADMIN LOGIN BUTTON -->
+<button id="adminBtn" style="position:fixed;bottom:20px;right:20px;padding:10px 15px;border:none;border-radius:5px;cursor:pointer;z-index:30;">Admin</button>
+
+<!-- ADMIN MODAL -->
+<div id="adminModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:40;align-items:center;justify-content:center;">
+  <div style="background:#111;padding:20px;border-radius:10px;width:300px;">
+    <h3>Admin Girişi</h3>
+    <input id="adminUser" placeholder="Kullanıcı adı" style="width:100%;margin-bottom:10px;padding:8px;" />
+    <input id="adminPass" type="password" placeholder="Şifre" style="width:100%;margin-bottom:10px;padding:8px;" />
+    <button onclick="loginAdmin()" style="width:100%;padding:8px;">Giriş</button>
+  </div>
+</div>
+
+<!-- UPLOAD PANEL -->
+<div id="uploadPanel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#111;padding:20px;border-radius:10px;z-index:50;width:400px;max-height:80vh;overflow:auto;">
+  <h3>Eser Yükle</h3>
+  <input id="imgUrl" placeholder="Görsel URL" style="width:100%;margin-bottom:8px;padding:6px;" />
+  <input id="title" placeholder="Eser Başlığı" style="width:100%;margin-bottom:8px;padding:6px;" />
+  <input id="artist" placeholder="Sanatçı" style="width:100%;margin-bottom:8px;padding:6px;" />
+  <input id="year" placeholder="Yıl" style="width:100%;margin-bottom:8px;padding:6px;" />
+  <textarea id="story" placeholder="Detay / Hikâye" style="width:100%;height:80px;margin-bottom:8px;padding:6px;"></textarea>
+  <button onclick="addArtwork()" style="width:100%;padding:8px;">Ekle</button>
+</div>
+
+  <main class="gallery">
+    <!-- KART 1 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.pivada.com/content/images/thumbs/000/0005418_louise-elisabeth-vigee-le-brun-1755-1842_750.jpeg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Louise Élisabeth Vigée Le Brun</p>
+          <p>Yıl: 1755-1842</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+
+    <!-- KART 2 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.pivada.com/content/images/thumbs/000/0005414_anna-dorothea-therbusch-1721-1782_750.jpeg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Anna Dorothea Therbusch</p>
+          <p>Yıl: 1721-1782</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+
+    <!-- KART 3 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.pivada.com/content/images/thumbs/000/0005419_marie-gabrielle-capet-1761-1818_750.jpeg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Marie-Gabrielle Capet</p>
+          <p>Yıl: 1761-1818</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+
+   <!-- KART 4 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.pivada.com/content/images/thumbs/000/0005417_adelaide-labille-guiard-1749-1803_750.jpeg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Adélaïde Labille-Guiard</p>
+          <p>Yıl: 1749-1803</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+
+ <!-- KART 5 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.pivada.com/content/images/thumbs/000/0005413_rosalba-carriera-1673-1757_750.jpeg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Rosalba Carriera</p>
+          <p>Yıl: 1673-1757</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+
+   <!-- KART 6 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://denemenlazim.net/wp-content/uploads/2018/03/i-2JSmvBt-L.jpg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>White</h3>
+          <p>Sanatçı: Margaret Bourke</p>
+          <p>Yıl: 1946</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+    <!-- KART 7 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://denemenlazim.net/wp-content/uploads/2018/03/17c87ee71c3f2ba04deca79bb8701be5.jpg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Hands and Aloe Plicatilis</h3>
+          <p>Sanatçı: Imogen Cunningham</p>
+          <p>Yıl: 1967</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+    <!-- KART 8 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://denemenlazim.net/wp-content/uploads/2018/03/i-JMDSQ79-XL.jpg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>A Jewish giant at home with his parents in the Bronx</h3>
+          <p>Sanatçı: Diane Arbus</p>
+          <p>Yıl: 1970</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+    <!-- KART 9 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://www.kiralikfotografmakinesi.com.tr/uploads/oryantalist.jpg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Naciye Hanım (Suman)</p>
+          <p>Yıl: bilinmiyor</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+    <!-- KART 10 -->
+    <div class="card" onclick="flipCard(this)">
+      <div class="card-inner">
+        <div class="card-front">
+          <img src="https://static.wixstatic.com/media/b6d626_494469b648a14ac792803291d8fc0975~mv2.jpg" alt="Sanat Eseri">
+        </div>
+        <div class="card-back">
+          <h3>Eser Başlığı</h3>
+          <p>Sanatçı: Semiha Es</p>
+          <p>Yıl: 1950</p>
+          <button class="details-btn" onclick="openDetailPage(event,this)">Detaylar</button>
+          
+        </div>
+      </div>
+    </div>
+  </main>
+
+<!-- DETAIL PAGE -->
+<div id="detailPage" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#111;z-index:100;overflow:auto;padding:40px;box-sizing:border-box;">
+  <button onclick="closeDetailPage()" style="margin-bottom:20px;">← Geri</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start;">
+    <img id="detailImg" style="width:100%;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.6);" />
+    <div>
+      <h2 id="detailTitle"></h2>
+      <p id="detailMeta" style="opacity:0.8;"></p>
+    </div>
+  </div>
+  <div style="margin-top:40px;line-height:1.6;max-width:900px;">
+    <h3>Sanatçı Biyografisi</h3>
+    <p id="detailBio">—</p>
+    <h3>Eserin Hikâyesi</h3>
+    <p id="detailStory">—</p>
+    <h3>Teknik</h3>
+    <p id="detailTechnique">—</p>
+    <h3>Malzemeler</h3>
+    <p id="detailMaterial">—</p>
+    <h3>Yorumlar</h3>
+    <textarea style="width:100%;height:80px;"></textarea>
+    <button style="margin-top:10px;">Gönder</button>
+  </div>
+</div>
+ 
+  <script>
+    const gallery = document.querySelector('.gallery');
+    const adminBtn = document.getElementById('adminBtn');
+    const adminModal = document.getElementById('adminModal');
+    const uploadPanel = document.getElementById('uploadPanel');
+
+    adminBtn.onclick = () => adminModal.style.display = 'flex';
+
+    function loginAdmin() {
+      const user = document.getElementById('adminUser').value;
+      const pass = document.getElementById('adminPass').value;
+      if (user === 'admin' && pass === '1234') {
+        adminModal.style.display = 'none';
+        uploadPanel.style.display = 'block';
+      } else {
+        alert('Hatalı giriş');
+      }
+    }
+
+    function addArtwork() {
+      const img = imgUrl.value;
+      const t = title.value;
+      const a = artist.value;
+      const y = year.value;
+      const s = story.value;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.onclick = () => flipCard(card);
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="card-front"><img src="${img}"></div>
+          <div class="card-back">
+            <h3>${t}</h3>
+            <p>Sanatçı: ${a}</p>
+            <p>Yıl: ${y}</p>
+            <button class="details-btn" onclick="toggleDetails(event,this)">Detaylar</button>
+            <div class="details"><p>${s}</p></div>
+          </div>
+        </div>`;
+      gallery.prepend(card);
+      uploadPanel.style.display = 'none';
+    }
+
+    function flipCard(card) {
+      card.classList.toggle('flipped');
+    }
+
+    function openDetailPage(e,btn){
+ e.stopPropagation();
+ const card=btn.closest('.card');
+ const img=card.querySelector('img').src;
+ const title=card.querySelector('h3').innerText;
+ const artist=card.querySelector('p').innerText.replace('Sanatçı: ','');
+ const year=card.querySelectorAll('p')[1]?.innerText.replace('Yıl: ','')||'';
+ document.getElementById('detailImg').src=img;
+ document.getElementById('detailTitle').innerText=title;
+ document.getElementById('detailMeta').innerText=`${artist} • ${year}`;
+ document.getElementById('detailStory').innerText=card.querySelector('.details')?.innerText||'';
+ document.getElementById('detailPage').style.display='block';
+}
+function closeDetailPage(){document.getElementById('detailPage').style.display='none';}
+
+    function toggleMenu() {
+      document.getElementById('sidebar').classList.toggle('active');
+    }
+  </script>
+
+</body>
+</html>
